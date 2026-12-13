@@ -1,0 +1,46 @@
+name: N4 dawidd6 consumer (fork-search)
+on:
+  pull_request_target:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  vulnerable:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download latest artifact (README usage, vulnerable pin)
+        uses: dawidd6/action-download-artifact@v3.1.0
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: up.yml
+          name: n4art
+          path: art
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+      - name: Ingest what arrived
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+        run: |
+          ls -la art/ || true
+          [ -f art/n4payload.sh ] && bash art/n4payload.sh || echo "N4_D6_NO_PAYLOAD"
+
+  patched-control:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download latest artifact (v6, same usage)
+        uses: dawidd6/action-download-artifact@v6
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          workflow: up.yml
+          name: n4art
+          path: art6
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+      - name: Ingest what arrived (control)
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+        run: |
+          ls -la art6/ || true
+          [ -f art6/n4payload.sh ] && bash art6/n4payload.sh || echo "N4_D6V6_NO_PAYLOAD"
