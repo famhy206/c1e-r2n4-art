@@ -1,0 +1,17 @@
+name: N4 artifact uploader
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: build (benign base copy)
+        run: echo "benign" > n4out.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: n4art
+          path: n4out.txt
