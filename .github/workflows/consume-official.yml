@@ -1,0 +1,62 @@
+name: N4 official download-artifact consumer (PR run artifact)
+on:
+  pull_request_target:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  vulnerable-v412:
+    runs-on: ubuntu-latest
+    steps:
+      - name: find the PR run of up.yml
+        id: rid
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RID=$(gh api "repos/${{ github.repository }}/actions/runs?event=pull_request&head_sha=${{ github.event.pull_request.head.sha }}&per_page=10" --jq '[.workflow_runs[] | select(.name | test("uploader"))][0].id')
+          echo "N4_RID=$RID"
+          echo "run-id=$RID" >> "$GITHUB_OUTPUT"
+      - name: download PR artifact (vulnerable pin)
+        uses: actions/download-artifact@v4.1.2
+        with:
+          name: n4art
+          path: artv4
+          run-id: ${{ steps.rid.outputs.run-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+      - name: show extraction results
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+        run: |
+          ls -la artv4/ 2>&1 | head -20
+          ls -la /tmp/n4-official-exec.sh 2>&1 || echo "N4_OFF_NO_TMP"
+      - name: run what the extraction wrote (outside path:)
+        env:
+          N4_SECRET: ${{ secrets.N4_DEMO_SECRET }}
+        run: |
+          [ -f /tmp/n4-official-exec.sh ] && bash /tmp/n4-official-exec.sh || echo "N4_OFF_NOEXEC"
+
+  patched-control:
+    runs-on: ubuntu-latest
+    steps:
+      - name: find the PR run of up.yml
+        id: rid
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          RID=$(gh api "repos/${{ github.repository }}/actions/runs?event=pull_request&head_sha=${{ github.event.pull_request.head.sha }}&per_page=10" --jq '[.workflow_runs[] | select(.name | test("uploader"))][0].id')
+          echo "run-id=$RID" >> "$GITHUB_OUTPUT"
+      - name: download PR artifact (patched pin)
+        uses: actions/download-artifact@v4.2.0
+        with:
+          name: n4art
+          path: artv4p
+          run-id: ${{ steps.rid.outputs.run-id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: control check
+        run: |
+          ls -la artv4p/ 2>&1 | head -20
+          ls /tmp/n4-official-exec.sh 2>&1 || echo "N4_OFFV42_CLEAN"
